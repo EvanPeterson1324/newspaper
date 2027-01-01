@@ -61,7 +61,7 @@ steps 1 to 5 again.
 | 5 | **Write** | Claude | Writes each story from its own posts only. |
 | 6 | **Check** | Code | Every number, date and name in a story has to be in its sources. |
 | 7 | **Publish** | Code | Switches the site to the new issue and saves a copy in `issues/`. |
-| 8 | **Email** | Code | Sends the link, after the site answers with the new issue. |
+| 8 | **Notify** | Code | Emails a short reminder with a link to the new issue, once the site is showing it. |
 
 **Timing.** The Action is scheduled for 3:07, 4:07, 5:07 and 6:07 a.m. New York time. The first run that works
 builds the paper, and the others see that it's out and stop. It should be ready by 7.
@@ -168,6 +168,25 @@ size would bloat the repo. If the server is lost, the press can download again w
 **Space.** About 16 stories at two copies each should take a few megabytes an issue, so they're kept for good. Stage 4
 measures it. The data folder should be part of the server's backup.
 
+## The email
+
+A reminder that there's a new paper, not the paper itself. It holds the date, the lead headline, the reading time and
+one link to the issue on the server. No pictures, no summaries and no tracking.
+
+> **The Sunday Edition is ready**
+>
+> Sunday, January 10. About 20 minutes.
+> Top story: [lead headline]
+>
+> **Read the paper**
+
+It's built by code, as plain text with a simple HTML version. The link opens the site on the home network, so away
+from home it won't load until there's a way in, such as Tailscale.
+
+The link's address is a setting in GitHub (`SITE_ADDRESS`), so the server's address never appears in a file here.
+
+Emails about a failed build are separate, with a subject that says so.
+
 ## What Claude never touches
 
 Weather, scores, standings, the playoff race, the draft order, countdowns and set dates are built by code from data.
@@ -210,6 +229,7 @@ learned are still there. Article text and pictures are never committed.
 |---|---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` | The repo's Actions secrets | Press |
 | `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_TO` | The repo's Actions secrets | Press, and the 8 a.m. check |
+| `SITE_ADDRESS` | The repo's Actions secrets | Press, for the link in the email |
 | Miniflux's own password and key | The server's `.env` file | Feed reader, press and site. Useless outside the stack |
 
 - **The owner enters every secret himself**, in GitHub's settings. None goes in a file, a commit or a chat.

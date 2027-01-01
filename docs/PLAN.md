@@ -10,7 +10,7 @@ more pull requests and ends with something the owner can see. The next stage sta
 | 2 | **Gather.** Feeds, scores, weather and set dates into the database. | One command prints a full week: posts by section, results, forecast, sets ahead. | Nothing |
 | 3 | **Prune and pick.** Claude judges, code fills the slots. | The owner marks about 60 real headlines keep or drop, without seeing Claude's answers. Claude agrees on at least 9 in 10, or the rules are rewritten until it does. | Mark the headlines |
 | 4 | **Write and check.** The first real issue, started by hand. | Two issues in a row with no wrong fact the owner can find. | Read them |
-| 5 | **Run by itself.** Schedule, email, failure emails. | A Sunday issue arrives by 7 a.m. with nobody touching it. A test failure sends its email. | Add the email login to the repo's secrets |
+| 5 | **Run by itself.** Schedule, email, failure emails. | A Sunday issue arrives by 7 a.m. with nobody touching it. A test failure sends its email. | Add the email login and the site's address to the repo's secrets |
 | 6 | **Feedback.** Likes, the sources panel, rules, Left out, proposals. The Left out list gets a mockup first. | A rule changed on Saturday shows in Sunday's issue, and a dislike leads to a proposal. | Use it for two weeks |
 | 7 | **The extras.** NFL off-season views, then the cube report, then the NFL season views. | The off-season views are in the first issue after the Super Bowl, February 14, if stages 1 to 5 are done by then. The season views are ready for September. | Add the team logo files |
 

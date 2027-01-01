@@ -7,7 +7,7 @@ What's settled, as of January 1, 2027. A new decision replaces the old one here.
 - **Once a week, Sunday morning.** There is no Wednesday issue.
 - 10 to 30 minutes to read, never over an hour.
 - An interactive site on the owner's own server. No PDF.
-- An email says the issue is ready.
+- A short notification email says there's a new paper and links to it on the server. It doesn't contain the paper.
 - Read on a laptop or desktop, a tablet and a phone.
 - Named for the day: **The Sunday Edition**.
 
