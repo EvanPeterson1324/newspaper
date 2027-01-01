@@ -71,20 +71,22 @@ key cards only, and a link to the full list. In any other week the cubes aren't 
 - The AI proposes rule changes from that feedback. Nothing changes until the owner accepts.
 - Rules are plain sentences he can rewrite on the page or in chat.
 
-## Planned, not yet approved
+## How it's built
 
-These go in the build plan for the owner to approve or change.
+Chosen January 1, 2027. The design around them is in [`ARCHITECTURE.md`](ARCHITECTURE.md), which is proposed until
+its pull request is merged.
 
-- **Pipeline:** fetch, apply the hard rules, merge duplicates, score against the section's brief, fill the slots,
-  summarize with sources, publish, send the email.
-- Miniflux to fetch the feeds. The whole thing runs as one Docker Compose stack.
-- A new source is on trial: two stories an issue at most.
-- Event times come from the organizer's own page where there is one.
-- An issue that fails to build sends a short email saying so.
-- Once the playoffs start, the playoff race and the wins chart drop out, and the matchups become the real bracket.
+- **Ready by 7 a.m. on Sunday.**
+- **Miniflux** reads the feeds.
+- **A GitHub Action builds the issue**, on a runner on the owner's server. Articles stay on the server.
+- **Secrets live in GitHub's Actions secrets** and nowhere else. They're never in a file, a commit or a log.
+- **The repo becomes private** before the runner is added.
+- **Finished issues are saved in this repo.**
+- **AI does most of the pruning.** Code only drops what's certain.
+- **Plain server pages** for the site, with no framework.
+- Claude runs on the owner's subscription, called the way his other project does it.
 
 ## Open
 
-- Which scores and standings service to use.
-- Which weather service to use.
-- Whether the blocked and failing sources in `SOURCES.md` work from the owner's server.
+See "Still to settle" in [`ARCHITECTURE.md`](ARCHITECTURE.md), and the untested sources in
+[`SOURCES.md`](SOURCES.md).
