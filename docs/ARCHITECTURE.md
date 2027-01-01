@@ -49,17 +49,17 @@ the new one is complete.
 
 ## A Sunday morning
 
-Each step saves its result. A rerun continues from the last finished step, so a failure at step 5 doesn't pay for
-steps 1 to 4 again.
+Each step saves its result. A rerun continues from the last finished step, so a failure at step 6 doesn't pay for
+steps 1 to 5 again.
 
 | | Step | Done by | What happens |
 |---|---|---|---|
 | 1 | **Gather** | Code | Reads the week's posts from the feed reader. Fetches scores, standings, the forecast, set dates and the pages that have no feed. |
 | 2 | **Prune** | Code, then Claude | Code drops what's certain. Claude judges the rest against each section's rules. |
-| 3 | **Pick** | Code | Fills the fixed slots from Claude's scores. |
-| 4 | **Write** | Claude | Writes each story from its own posts only. |
-| 5 | **Check** | Code | Every number, date and name in a story has to be in its sources. |
-| 6 | **Illustrate** | Code | Downloads each story's photo from its source and keeps the credit. |
+| 3 | **Illustrate** | Code | Finds a picture for each story that's left, and saves a copy on the server. |
+| 4 | **Pick** | Code | Fills the fixed slots from Claude's scores. Slots with a photo go to stories that have one. |
+| 5 | **Write** | Claude | Writes each story from its own posts only. |
+| 6 | **Check** | Code | Every number, date and name in a story has to be in its sources. |
 | 7 | **Publish** | Code | Switches the site to the new issue and saves a copy in `issues/`. |
 | 8 | **Email** | Code | Sends the link, after the site answers with the new issue. |
 
@@ -85,6 +85,7 @@ Everything dropped is kept in a **Left out** list with its reason. It shows on t
 Claude's scores go in and code fills the slots: one lead, six side stories, six short ones, and a limit per section.
 A new feed raises the competition and never makes the issue longer. Code also holds to these:
 
+- The lead and the side stories need a picture. If a big story has none, it runs as a text-only design.
 - A source on trial gets two stories at most.
 - No section fills more than half the front page.
 - The issue's estimated reading time stays under the limit in `config.yaml`.
@@ -134,6 +135,39 @@ The worst a hostile post can do is get a strange sentence into one story.
 **Size.** An issue is about 25 calls: one or two per section to judge, one per story to write, and one to learn.
 That's an estimate until stage 4 measures it.
 
+## Pictures
+
+**Where they come from.** Every picture comes from a source the story already uses. For each story, code takes the
+first of these that's good enough:
+
+1. The picture attached to the post in the feed.
+2. The article's share picture, the one that shows when its link is posted somewhere.
+3. The first large picture in the article.
+
+A picture is turned down if it's under 800 pixels wide, if it's a logo or an ad, or if the same one appears on
+several of that site's posts, which means it's a stand-in. When nothing is left, the story gets the text-only design.
+There's no web image search, because it can return the wrong person. There are no AI images.
+
+| Other pictures | Come from |
+|---|---|
+| Set art on TCGs | The article or the publisher's own news page |
+| Key cards in a cube report | A card database, by card name. Scryfall is the first choice, tested in stage 7 |
+| Team logos | Files the owner adds. Until then, the team's scoreboard letters |
+| Weather icons, charts, size marks | Drawn by our code |
+
+**Where they're kept.** The press downloads each picture once, makes a large and a small copy, and saves them on the
+server in `pictures/<date>/`. The pages load them from there and never from the source's site. So a picture doesn't
+vanish when the article changes, pages open fast, and the sources can't see what's being read.
+
+**How they're referenced.** The database and the finished issue both record each picture's file name, original
+address, article link and credit. The page shows the credit, linked to the article.
+
+**What goes in the repo.** Only that record, never the picture file. Pictures belong to their sources, and files that
+size would bloat the repo. If the server is lost, the press can download again whatever is still online.
+
+**Space.** About 16 stories at two copies each should take a few megabytes an issue, so they're kept for good. Stage 4
+measures it. The data folder should be part of the server's backup.
+
 ## What Claude never touches
 
 Weather, scores, standings, the playoff race, the draft order, countdowns and set dates are built by code from data.
@@ -160,6 +194,7 @@ One SQLite file in the data folder, read and written by the press and the site.
 | `posts` | The week's posts: text, link, picture, source. Full text is deleted after eight weeks |
 | `verdicts` | Keep or drop for each post, with the reason |
 | `stories`, `story_posts` | What was written, and the posts behind each paragraph |
+| `pictures` | Each picture's file name, original address, article link and credit |
 | `issues`, `steps` | Each issue, and how far its build got |
 | `events` | Dates for What's coming and Sets ahead |
 | `votes`, `source_votes` | Feedback |
@@ -209,7 +244,7 @@ changing it.
 | A feed is down | The issue comes out without it. The source shows a warning on the Sources page after two bad weeks |
 | Claude is over its limit or down | That run stops. The next one picks up where it left off |
 | A story fails its check | The source's headline and a link, in place of the story |
-| No photo, or a small one | The text-only version of that slot |
+| No good picture | The text-only design for that story |
 | Scores or weather are missing | That block says so. Nothing is guessed |
 | The last run fails | An email naming the step |
 | The server or runner is off | An email at 8 a.m. from a second, tiny job that runs on GitHub's own machines |
@@ -228,10 +263,11 @@ config.yaml         slots, limits, schedule, models. Every number that might be 
 seed/               the first rules and sources
 src/gather/         feed reader, scores, weather, web pages
 src/prune/          the certain drops, and Claude's verdicts
+src/pictures.js     finding, checking, resizing and saving
 src/pick.js         filling the slots
 src/write/          prompts, and the check
 src/claude.js       askModel and its providers
-src/publish/        pictures, the issue file, email
+src/publish/        the site, the issue file, email
 src/store/          the database
 site/               pages, styles, the small script
 test/               offline: saved feeds and saved replies, no network, no Claude
