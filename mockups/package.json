@@ -1,0 +1,10 @@
+{
+  "name": "newspaper-mockups",
+  "private": true,
+  "description": "Mockups of the Sunday Edition. Throwaway: the real site does not build on this code.",
+  "scripts": { "test": "node test.js" },
+  "devDependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.0.0",
+    "@fontsource-variable/newsreader": "^5.0.0"
+  }
+}
