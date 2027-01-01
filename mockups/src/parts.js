@@ -122,6 +122,9 @@ const PANEL = `<sc-if value="{{ panel.open }}" hint-placeholder-val="{{ false }}
 ${PANEL_INNER}
 </aside></sc-if>`;
 
+// A month and its day, or a run of days, stay on one line.
+const DATES = /\b(January|February|March|April|May|June|July|August|September|October|November|December) \d+( to \d+)?\b/g;
+
 /** Writes one page as a complete artboard file, with the sources panel at its <!--SITE--> mark. */
 function board({ file, title, fonts, css = '', markup, state = '{}', methods = '', vals, height }) {
   const families = [...new Set([...fonts, 'Hanken+Grotesk:wght@400;600;700;800'])].map((name) => 'family=' + name).join('&');
@@ -164,7 +167,7 @@ ${methods}
 </html>
 `;
   if (!html.includes('<!--SITE-->')) throw new Error(file + ' has no <!--SITE--> slot');
-  const done = html.replace('<!--SITE-->', () => '\n' + PANEL + '\n');
+  const done = html.replace('<!--SITE-->', () => '\n' + PANEL + '\n').replace(DATES, (date) => date.replaceAll(' ', '\u00a0'));
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, file), done);
   return { file, title, height };

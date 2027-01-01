@@ -35,7 +35,7 @@ What's settled, as of January 1, 2027. A new decision replaces the old one here.
 | **Giants** | Everything: trades, signings, rumors, injuries, results, standings, analysis | Nothing yet |
 | **Sports** | Knicks, Yankees, Islanders: results, standings, completed trades, big signings, long-term injuries. NFL: completed trades, big signings, major league news, and more on the draft as it nears | Rumors, minor moves |
 | **New York** | Upcoming events, transit, big projects. Strikes, fare changes and storms when they affect plans | Housing, openings, crime, heated politics |
-| **TCGs** | Magic and Pokémon card game news, led by the English sets on the way. The two cubes, only in a week when one changes | New card reveals, prices, bans, special products, collecting stories, Pokémon's video games and shows |
+| **TCGs** | Magic and Pokémon card game news, led by the English sets on the way, with their prerelease and release dates. The two cubes, only in a week when one changes | New card reveals, prices, bans, special products, collecting stories, Pokémon's video games and shows |
 
 How strict the pruning is depends on the section.
 
@@ -50,6 +50,12 @@ How strict the pruning is depends on the section.
 | All 32 teams by wins | Free agents, and where they go |
 
 A player's position goes in a box next to his name.
+
+### Sets ahead
+
+TCGs lists every announced English set in both games, with its prerelease and release dates, soonest first. A date
+that hasn't been announced says "Not announced". It's never estimated. Prerelease dates also go in the front page's
+What's coming band when they're among the next four dates.
 
 ### Cubes
 
