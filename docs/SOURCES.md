@@ -33,8 +33,11 @@ Three of the four team feeds have few or no images. Their photos have to come fr
 ## Pages to read, not feeds
 
 - [Magic's news page](https://magic.wizards.com/en/news) and [Pokémon's news page](https://www.pokemon.com/us/news),
-  for set dates.
-- A release calendar, to back up the feeds on set dates.
+  for set news.
+- [Wizards' site for game stores](https://wpn.wizards.com/en/news), for Magic prerelease and release dates. It posts a
+  "dates and details" page for each set.
+- A release calendar, as a second check only. One of them still listed Darkhold Destiny's prerelease as
+  unannounced after Wizards had posted it.
 - NFL.com, for what each team needs to reach the playoffs.
 
 ## Not RSS

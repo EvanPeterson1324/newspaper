@@ -85,8 +85,8 @@ const STORIES = [
     from: [{ id: 'secret', posts: 1, gave: ['Dates, price and the on-sale time'] }] },
   { id: 'nauctis', topic: 'tcgs', size: 'major', title: 'Nauctis, Magic’s next set, arrives February 5', line: 'Prereleases for Nauctis: The Sunken Realm start January 29.',
     fig: 'Feb 5', cap: 'with prereleases from January 29', photo: 'Art: Nauctis key image', full: 1,
-    body: ['Magic’s next set, Nauctis: The Sunken Realm, comes out Friday, February 5. Prereleases start January 29.', 'After that comes Marvel, Darkhold Destiny on April 9.'],
-    from: [{ id: 'nerd', posts: 0, gave: ['Release and prerelease dates'] }] },
+    body: ['Magic’s next set, Nauctis: The Sunken Realm, comes out Friday, February 5. Prereleases run January 29 to February 4.', 'Marvel: Darkhold Destiny follows on April 9, with prereleases from April 2 to 8.'],
+    from: [{ id: 'wizards', posts: 0, gave: ['Release and prerelease dates'] }, { id: 'nerd', posts: 0, gave: ['The set that follows it'] }] },
   { id: 'fists', topic: 'tcgs', size: 'major', title: 'Pokémon’s Flowing Fists arrives February 6', line: 'Prereleases start January 23, and it reaches the online game on February 4.',
     fig: 'Feb 6', cap: 'with prereleases from January 23 to 31', photo: 'Art: Flowing Fists logo', full: 2,
     body: ['Pokémon’s next English set, Flowing Fists, comes out Saturday, February 6. Prereleases run January 23 to 31.', 'Players of the online game, Pokémon TCG Live, get it on February 4.', 'The set has more than 110 cards.'],
@@ -117,8 +117,10 @@ const PAGES = String.raw`  pages() { return {
       next: [['Monday, January 4', 'Knicks at Portland, 10 p.m.'], ['Tuesday, January 5', 'Islanders at Vancouver, 9 p.m.'], ['Wednesday, January 6', 'Knicks at Golden State, 10 p.m.'], ['Thursday, January 7', 'Islanders at Calgary, 8 p.m.']] },
     nyc: { facts: [['38° Sunday', 'Clear, low 27°'], ['January 6', 'Broadway tickets on sale'], ['February 8', 'Rail comments close']], box: 'Weather', rows: [['Sunday', '38° / 27°'], ['Monday', '45° / 30°'], ['Tuesday', '43° / 31°'], ['Wednesday', '46° / 35°'], ['Thursday', '48° / 42°']],
       next: [['Wednesday, January 6', 'Broadway tickets on sale, 10 a.m.'], ['Tuesday, January 19', 'Broadway Week starts'], ['Monday, January 25', 'First rail hearing, Brooklyn College'], ['Monday, February 8', 'Rail comments close']] },
-    tcgs: { facts: [['33 days', 'From Sunday to Nauctis'], ['34 days', 'From Sunday to Flowing Fists']], box: 'Sets ahead', rows: [['Magic: Nauctis', 'February 5'], ['Pokémon: Flowing Fists', 'February 6'], ['Magic: Darkhold Destiny', 'April 9'], ['Magic: Titanbreach', 'June 4']],
-      next: [['Monday, January 4', 'Magic’s Nauctis story starts'], ['Saturday, January 23', 'Flowing Fists prereleases start'], ['Friday, January 29', 'Nauctis prereleases start'], ['Friday, February 5', 'Nauctis comes out, with Flowing Fists the next day']] }
+    tcgs: { facts: [['33 days', 'From Sunday to Nauctis'], ['34 days', 'From Sunday to Flowing Fists']], box: 'Sets ahead', rows: [],
+      // Name, prerelease, release. A date nobody has announced says so; it is never estimated.
+      sets: [['Pokémon: Flowing Fists', 'Jan 23 to 31', 'Feb 6'], ['Magic: Nauctis', 'Jan 29 to Feb 4', 'Feb 5'], ['Magic: Darkhold Destiny', 'Apr 2 to 8', 'Apr 9'], ['Magic: Titanbreach', 'Not announced', 'Jun 4']],
+      next: [['Monday, January 4', 'Magic’s Nauctis story starts'], ['Saturday, January 23', 'Flowing Fists prereleases, through January 31'], ['Friday, January 29', 'Nauctis prereleases, through February 4'], ['Friday, February 5', 'Nauctis comes out, with Flowing Fists the next day']] }
   }; }`;
 
 module.exports = { DATA, PAGES };
