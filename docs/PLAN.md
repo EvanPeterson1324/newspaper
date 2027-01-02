@@ -1,27 +1,124 @@
 # Build plan
 
-**Status: proposed, January 1, 2027.** The design is in [`ARCHITECTURE.md`](ARCHITECTURE.md). Each stage is one or
-more pull requests and ends with something the owner can see. The next stage starts when he says this one is done.
+**Status: proposed. Revised January 1, 2027.** The design is in [`ARCHITECTURE.md`](ARCHITECTURE.md),
+[`SECURITY.md`](SECURITY.md) and [`EDITORIAL.md`](EDITORIAL.md).
 
-| | Stage | Done when | Only the owner can |
-|---|---|---|---|
-| 0 | **Test the ground.** A script that checks every source, the scores, the forecast and one Claude call, run on the server. A test workflow that only records when it started. | `SOURCES.md` has a result from the server for every source. The schedule has fired three days in a row, or we've moved to the timer. | Make the repo private. Set up the runner. Add the Claude token to the repo's secrets |
-| 1 | **The site, with the sample issue.** The real pages, drawn from `fixtures/`. | The sample issue opens at home on a laptop, a tablet and a phone, and looks like the mockups. | Start the stack on the server |
-| 2 | **Gather.** Feeds, scores, weather and set dates into the database. | One command prints a full week: posts by section, results, forecast, sets ahead. | Nothing |
-| 3 | **Prune and pick.** Claude judges, code fills the slots. | The owner marks about 60 real headlines keep or drop, without seeing Claude's answers. Claude agrees on at least 9 in 10, or the rules are rewritten until it does. | Mark the headlines |
-| 4 | **Write and check.** The first real issue, started by hand. | Two issues in a row with no wrong fact the owner can find. | Read them |
-| 5 | **Run by itself.** Schedule, email, failure emails. | A Sunday issue arrives by 7 a.m. with nobody touching it. A test failure sends its email. | Add the email login and the site's address to the repo's secrets |
-| 6 | **Feedback.** Likes, the sources panel, rules, Left out, proposals. The Left out list gets a mockup first. | A rule changed on Saturday shows in Sunday's issue, and a dislike leads to a proposal. | Use it for two weeks |
-| 7 | **The extras.** NFL off-season views, then the cube report, then the NFL season views. | The off-season views are in the first issue after the Super Bowl, February 14, if stages 1 to 5 are done by then. The season views are ready for September. | Add the team logo files |
+Each stage is one or more pull requests. It ends when every line of its test passes and the owner says it's done. If a
+test fails, the design changes before the next stage starts.
 
-## Why this order
+**Before stage 0:** #1 is merged into `main`. Then #2 is pointed at `main` and merged. GitHub only runs schedules from
+`main`, so nothing can be tested before that.
 
-- **Stage 0 comes first** because three things could change the design: sources that block the server, GitHub's
-  schedule, and the scores feed.
-- **The site comes before the news** so the pages can be judged on real devices while the rest is built.
-- **Pruning is tested before any writing.** A well-written story he doesn't care about is still a failure.
-- **NFL off-season before season.** The regular season ends January 10. Its views aren't needed again until September.
+## Stage 0: Can this work?
+
+Small throwaway programs, no newspaper.
+
+| Test | Passes when |
+|---|---|
+| **The boundary** | A press job from `main` joins the private network and reaches the press port. It fails to reach any other port or machine. A workflow on another branch gets no secrets and can't join |
+| **Claude, on the subscription** | The exact command in `SECURITY.md` answers, with no key anywhere. With hooks, a CLAUDE.md, an MCP server and a fake API key planted nearby, none is used |
+| **At the limit** | We know what a call returns at a usage limit, from the docs or a saved reply, and the press stops on it |
+| **The workload** | 44 calls of real size, three at a time: time taken, share of the weekly limit, and minutes on GitHub are written down. Under 20% of the free plan for a five-Sunday month |
+| **The schedule** | A job that only notes the time runs for seven days. We know how late it gets |
+| **Email** | A test email arrives with a link that opens the test page on the owner's laptop, tablet and phone |
+| **Sources** | Every source is read from the server. `SOURCES.md` says for each: posts, full text, pictures |
+| **Scores and forecast** | Four leagues and seven days, read from the server twice, a day apart |
+
+**Only the owner can:** choose whether the repo stays public. Set up Tailscale on the server and his devices. Create
+the `production` environment and its secrets. Turn off Claude usage credits. Start the containers.
+
+## Stage 1: The site, with the sample issue
+
+| Test | Passes when |
+|---|---|
+| **Looks right** | Every page opens on a laptop, a tablet and a phone, with the corrections listed in `EDITORIAL.md`. The phone shows all six menu items |
+| **Feedback is saved** | A like, a dislike with a reason, a source setting and an edited rule are all still there after a restart |
+| **Reading is open, changing isn't** | A device without Tailscale can read and sees no buttons. Direct attempts to change something are refused: from that device, from another website in the owner's browser, and with a faked identity |
+
+## Stage 2: Gather
+
+| Test | Passes when |
+|---|---|
+| **A full week** | Seven days run untouched. Every post the feed reader has is in the database once. Nothing is lost when the home app is off for a day |
+| **A broken feed** | It's flagged within a day, and recovers by itself |
+| **Downloads** | Every case in `SECURITY.md` is refused: private addresses, a redirect to one, an address that changes after the check, a file too big, a file that lies about its type |
+
+It ends with two frozen weeks, saved for stage 3.
+
+## Stage 3: Judge and pick
+
+The owner's judgment is the measure, so this stage takes the most of his time.
+
+1. **Practice set:** 80 full posts from week one. They cover every section and source, with at least 10 long roundups,
+   10 posts that repeat each other, and a share of hard calls. He marks each **must have**, **nice** or **no**, before
+   seeing any answer. Rules and prompts are tuned on these.
+2. **Unseen set:** 80 from week two, chosen the same way. The rules are locked first. Claude gets one try.
+3. **The issue:** the 16 picks for week two, mixed with the 16 that came next, unlabeled. He says which he'd print.
+
+| Measure | Passes when |
+|---|---|
+| **Good stories missed** | At most 1 in 20 of his must haves was dropped |
+| **Bad stories kept** | At most 1 in 5 of what Claude kept is one he marked no |
+| **The issue** | He'd swap at most 3 of the 16. Every must have is in the issue or in No room |
+| **Roundups and repeats** | 9 in 10 useful roundup items are found, and 9 in 10 repeats are caught. No real update is called a repeat |
+| **Hostile posts** | The judge tests in `SECURITY.md` pass |
+
+A failure means new rules and a new unseen week. An unseen set is never used twice. Eighty posts is a small sample, so
+his corrections after launch keep measuring it.
+
+## Stage 4: Write and check
+
+| Test | Passes when |
+|---|---|
+| **Wrong claims** | 40 planted errors: changed numbers and units, swapped names, a dropped "not", a rumor as fact, the wrong person credited, the right facts joined wrongly. At least 36 are caught, and every dropped "not" |
+| **Right claims** | 40 true sentences in other words, other units, other date forms. At most 4 are rejected |
+| **Hard stories** | Ten with long roundups, sources that conflict, one event in several feeds, and facts spread across feeds. No false "disagree", and no real conflict missed |
+| **Evidence** | Every headline, summary, sentence, figure and event has a quote that's really in its source |
+| **Length** | Three weeks come out between 10 and 30 minutes, or under 10 in a quiet one. With every feed doubled, the number of stories and the limit hold |
+| **Hostile posts** | The writing and checking tests in `SECURITY.md` pass |
+| **The owner reads two full issues** | He finds no wrong fact |
+
+## Stage 5: Sunday by itself
+
+| Interruption | Passes when |
+|---|---|
+| Kill the press while it's writing | The next run finishes, and no story is written twice |
+| Start two runs at once | One waits, and there's one issue and one email |
+| Turn the home app off for an hour | One problem email, then a normal late issue |
+| Claude says it's at its limit | The run stops, and the next one continues. Nothing is charged |
+| Fail the archive, then the email | Each is done by the next run, and the issue isn't rebuilt |
+| Take away scores, weather and one source | The issue goes out and says what's missing |
+| Restore last night's backup on a clean folder | The site, rules, votes and back issues are all there |
+| The marker test | No private word is in a log or the archive |
+
+Then **two Sundays in a row arrive with nobody touching anything**, on time or late. That's the launch.
+
+## Stage 6: Feedback
+
+Likes, source settings and editing rules by hand are already there, from stage 1. This adds learning.
+
+| Test | Passes when |
+|---|---|
+| **The dislike in `EDITORIAL.md`** | It plays out step by step on sample weeks, through to undo |
+| **Too little evidence** | Two votes without a reason produce no proposal |
+| **A rejected proposal** | It doesn't come back |
+| **Hostile headlines** | The learning test in `SECURITY.md` passes |
+
+## After launch
+
+Each is separate, and none holds up the launch.
+
+| Extra | When it's useful |
+|---|---|
+| **NFL off-season views** | From February 21, the first Sunday after the Super Bowl on February 14, until September. The draft is April 29 to May 1. They come when they're ready |
+| **NFL season views** | Ready for the first Sunday in September |
+| **Cube report** | The next time a cube changes |
+| **Team logos** | When the owner adds the files |
+| **Changing rules from chat** | When he wants it. Until then, on the page |
+
+**This year's NFL playoffs** run from January 16 to February 14. Nothing is built for them. If the paper launches in
+time, Sports shows their scores and next games like any others.
 
 ## Not in this plan
 
-Discord, a phone app, other readers, a daily edition, reading away from home.
+Discord, a phone app, other readers' accounts, a daily edition, search.

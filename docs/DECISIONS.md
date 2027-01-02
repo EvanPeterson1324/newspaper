@@ -1,10 +1,12 @@
 # Decisions
 
-What's settled, as of January 1, 2027. A new decision replaces the old one here.
+What's settled, as of January 1, 2027. A new decision replaces the old one here. What's proposed and waiting for the
+owner is at the end, and isn't settled.
 
 ## The issue
 
 - **Once a week, Sunday morning.** There is no Wednesday issue.
+- **7 a.m. New York time is a target.** A late issue is fine. The last one stays up until the new one is ready.
 - 10 to 30 minutes to read, never over an hour.
 - An interactive site on the owner's own server. No PDF.
 - A short notification email says there's a new paper and links to it on the server. It doesn't contain the paper.
@@ -15,7 +17,9 @@ What's settled, as of January 1, 2027. A new decision replaces the old one here.
 
 - A newspaper: serif headlines, off-white paper, thin rules, one color per section.
 - Headlines expand in place. A story also has its own page.
-- Every story in the side columns has a photo.
+- Every story in the side columns has a photo. With too few photos, the columns get shorter. Only the lead can be
+  text-only.
+- Every summary names its sources on the page. The details stay in the separate panel.
 - A team's logo sits next to its name everywhere. Until the logo files are added, a box with the scoreboard
   letters stands in.
 - The Giants section uses the Giants' navy and red, with their logo.
@@ -69,24 +73,33 @@ key cards only, and a link to the full list. In any other week the cubes aren't 
   stop it or add a new one.
 - Like or dislike any story, with an optional reason.
 - The AI proposes rule changes from that feedback. Nothing changes until the owner accepts.
-- Rules are plain sentences he can rewrite on the page or in chat.
+- Rules are plain sentences he can rewrite on the page, and later in chat.
+- **Anyone on the home network can read. Only the owner can change anything,** and his devices are remembered.
 
 ## How it's built
 
-Chosen January 1, 2027. The design around them is in [`ARCHITECTURE.md`](ARCHITECTURE.md), which is proposed until
-its pull request is merged.
-
-- **Ready by 7 a.m. on Sunday.**
-- **Miniflux** reads the feeds.
-- **A GitHub Action builds the issue**, on a runner on the owner's server. Articles stay on the server.
-- **Secrets live in GitHub's Actions secrets** and nowhere else. They're never in a file, a commit or a log.
-- **The repo becomes private** before the runner is added.
-- **Finished issues are saved in this repo.**
+- **Miniflux** reads the feeds, hourly, on the home server.
+- **Claude runs on the owner's subscription.** Never an API key, and never a paid fallback.
+- **Claude and email credentials live in GitHub's Actions secrets**, never in a file, a commit or a log. Passwords that
+  only work on the server may live there, if they're stored securely and only their own program can read them.
+- **No permanent runner on the home server.** This replaces the January 1 decision to use one.
 - **AI does most of the pruning.** Code only drops what's certain.
+- **Finished issues are saved in this repo.**
 - **Plain server pages** for the site, with no framework.
-- Claude runs on the owner's subscription, called the way his other project does it.
+- **A problem gets an email.** There's no elaborate monitoring.
 
-## Open
+## Proposed, waiting for the owner
 
-See "Still to settle" in [`ARCHITECTURE.md`](ARCHITECTURE.md), and the untested sources in
+These come from the design's revision. Approving its pull request settles them.
+
+| Proposal | Replaces |
+|---|---|
+| The press runs on GitHub's own machines, and connects to one port at home through Tailscale | The runner at home |
+| **Article text and feedback pass through GitHub's machine** while a job runs | "Articles stay on the server" |
+| **The repo stays public**, so only `main` can use the secrets and Actions cost nothing. Anyone can read finished issues | "The repo becomes private" |
+| The owner's devices are remembered by Tailscale | No login at all |
+| Stories get longer: lead 250 to 350 words, major 140 to 200, small 60 to 90 | The mockups, which take about 5 minutes to read |
+| Likes, source settings and editing rules by hand come before launch. Learning from feedback comes right after it. NFL views, cube reports and team logos are separate extras | One list of stages |
+
+The reasons are in [`ARCHITECTURE.md`](ARCHITECTURE.md). Sources that still need a test are in
 [`SOURCES.md`](SOURCES.md).

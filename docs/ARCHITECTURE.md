@@ -1,177 +1,242 @@
 # Architecture
 
-**Status: proposed, January 1, 2027.** Approved when the pull request that adds it is merged. Until then, nothing
-in it gets built. The order of work is in [`PLAN.md`](PLAN.md), and the words used here are in
-[`GLOSSARY.md`](GLOSSARY.md).
+**Status: proposed. Revised January 1, 2027, after an independent review.** Approved when its pull request is merged.
+Until then, nothing in it gets built. Two points at the end need the owner's yes.
+
+| Read next | For |
+|---|---|
+| [`SECURITY.md`](SECURITY.md) | Credentials, what each part may see, hostile text, downloads, who can change what |
+| [`EDITORIAL.md`](EDITORIAL.md) | Pruning, writing, checking, length, pictures, feedback |
+| [`PLAN.md`](PLAN.md) | The build, in stages, with a test for each |
+| [`GLOSSARY.md`](GLOSSARY.md) | The words used here |
 
 ## The idea
 
-Three things run on the owner's home server: a feed reader, the newspaper site, and a GitHub Actions runner. Early
-every Sunday a GitHub Action runs on that runner. It reads the week's posts, has Claude choose and write the
-stories, checks them, puts the issue on the site and sends an email.
+The home server does everything except two jobs: running Claude and sending the email. Those two need the important
+credentials, so they run on GitHub's own machines, in a small program called the **press**. The press holds the
+credentials and keeps no data. The **home app** holds the data and never sees the credentials.
 
-- **Articles stay home.** They're stored on the server and only go to Claude, to be read.
-- **Secrets stay in GitHub.** The Action gets them when it starts. They're never saved on the server.
-- **Code decides what can be decided by code.** Claude judges and writes. Code sets the rules, fills the slots,
-  checks the facts and does all the arithmetic.
+On Sunday the press connects to the home app and asks, "Is there work?" It gets a prompt, runs Claude, hands back the
+answer and asks again. The home app decides what to ask, checks every answer, fills the page and publishes.
 
 ```mermaid
 flowchart LR
   feeds([RSS feeds]) -->|every hour| reader
-  web([Scores, weather, set dates]) -->|Sunday| press
+  web([Scores, weather, set dates, pictures]) --> app
   subgraph home [Home server]
-    reader[Feed reader<br>Miniflux] -->|week's posts| press[Press<br>runs on the Actions runner]
-    press <--> data[(Data folder<br>database, pictures)]
-    data <--> site[Site<br>pages and feedback]
+    reader[Miniflux] --> app[Home app<br>data, decisions, site]
   end
-  subgraph github [GitHub, private repo]
-    clock[Schedule] --> press
-    secrets[Secrets] --> press
-    press -->|finished issue| issues[issues/]
+  app <-->|private connection,<br>one port| press
+  subgraph github [GitHub's machine, new for each job]
+    press[Press<br>runs Claude, sends the email]
   end
-  press <-->|prompts and replies| claude([Claude])
+  press <--> claude([Claude])
   press --> mail([Email])
-  reader2([You]) --- site
+  press -->|finished issue| archive[(issues branch)]
+  app -->|read only| family([Anyone at home])
+  app <-->|read and change| owner([Owner's devices])
 ```
 
 ## The parts
 
-| Part | What it does | Secrets it sees |
-|---|---|---|
-| **Feed reader** (Miniflux and its database) | Checks every feed hourly, all week, and keeps the posts and article text. Some feeds hold about a day of posts, so a once-a-week check would miss most of them. | None from GitHub |
-| **Press** | Builds one issue, start to finish. A plain program, `node press.js`, run by the Action. | Claude token, email login, email address, only while it runs |
-| **Site** | Serves the pages. Saves likes, sources and rules. | None from GitHub |
-| **Runner** | Waits for this repo's press job and runs it in a clean container. | Only what the job is given |
-| **GitHub** | Holds the code, the schedule, the secrets and a copy of every finished issue. | All of them, encrypted |
-
-The press and the site are separate, so a failed build can't take the site down. Last week's issue stays up until
-the new one is complete.
-
-## A Sunday morning
-
-Each step saves its result. A rerun continues from the last finished step, so a failure at step 6 doesn't pay for
-steps 1 to 5 again.
-
-| | Step | Done by | What happens |
+| Part | Runs on | Does | Holds |
 |---|---|---|---|
-| 1 | **Gather** | Code | Reads the week's posts from the feed reader. Fetches scores, standings, the forecast, set dates and the pages that have no feed. |
-| 2 | **Prune** | Code, then Claude | Code drops what's certain. Claude judges the rest against each section's rules. |
-| 3 | **Illustrate** | Code | Finds a picture for each story that's left, and saves a copy on the server. |
-| 4 | **Pick** | Code | Fills the fixed slots from Claude's scores. Slots with a photo go to stories that have one. |
-| 5 | **Write** | Claude | Writes each story from its own posts only. |
-| 6 | **Check** | Code | Every number, date and name in a story has to be in its sources. |
-| 7 | **Publish** | Code | Switches the site to the new issue and saves a copy in `issues/`. |
-| 8 | **Notify** | Code | Emails a short reminder with a link to the new issue, once the site is showing it. |
+| **Miniflux** and its database | Home server | Checks every feed hourly and keeps the posts | Its own passwords |
+| **Home app** | Home server, one container | Copies new posts hourly. Prunes the certain cases, builds prompts, checks answers, gets pictures, fills slots, publishes, serves the site, keeps feedback | The database, pictures, and a Miniflux key |
+| **Tailscale** | Home server, one container | The only way in, for the press and the owner's devices | Its own identity |
+| **Press** | A new GitHub machine for each job | Runs Claude. Sends the email. Saves a copy of the finished issue | The Claude token and email login, while a job runs |
 
-**Timing.** The Action is scheduled for 3:07, 4:07, 5:07 and 6:07 a.m. New York time. The first run that works
-builds the paper, and the others see that it's out and stop. It should be ready by 7.
+The home app is one program with one database file, so nothing shares SQLite between containers.
 
-### Prune
+## Why GitHub's machines
 
-Code alone can't do this well. It can't tell a completed trade from a rumor, or a transit story from a political
-fight. So there are two passes.
+The owner would rather not give a permanent runner access to his server and secrets. Three ways were compared. All
+three run the same press program.
 
-1. **Code drops only what's certain:** too old, already used in an issue, an exact duplicate, or from a source the
-   owner stopped. It has no keyword filters, because they throw out good stories by accident.
-2. **Claude judges the rest**, one section at a time, with that section's rules in front of it. For each post it
-   answers keep or drop, with a one-line reason. It pulls the useful item out of a long roundup, groups posts about
-   the same story, and scores each story from 0 to 10 as lead, major or small.
+| | **GitHub's machines** (recommended) | Press in its own container at home | Permanent runner at home (the earlier design) |
+|---|---|---|---|
+| **Claude and email credentials** | In GitHub's secrets. On a machine that's thrown away after each job | On the server all week, in files only the press can read | In GitHub's secrets, then on the server during a job |
+| **Article text** | Passes through GitHub's machine, then Claude | Goes to Claude only | Goes to Claude only |
+| **Connection** | GitHub's machine joins a private network and can reach one port | None needed | The runner sits inside the home network |
+| **Feedback** | The home app sends what a prompt needs | Same | Same |
+| **Publishing** | The home app does it | Same | Same |
+| **If a run dies** | The next run asks for what's left | Same | Same |
+| **A bad workflow change could reach** | That one port, and the secrets | Nothing. Workflows never run at home | The server, its data and the secrets |
+| **Depends on** | GitHub and Tailscale | Neither | GitHub |
 
-Everything dropped is kept in a **Left out** list with its reason. It shows on the Sources and rules page, with a
-"Should have been in" button.
+**The honest trade.** The container at home is the simplest of the three. If keeping the Claude and email credentials
+off the server weren't a goal, it would be the better choice. It is a goal, so GitHub's machines win. If GitHub or
+Tailscale ever gets in the way, the press can move home by changing where it starts. Nothing else changes.
 
-### Pick
+### What leaves the server
 
-Claude's scores go in and code fills the slots: one lead, six side stories, six short ones, and a limit per section.
-A new feed raises the competition and never makes the issue longer. Code also holds to these:
+| What | When | Goes to |
+|---|---|---|
+| Each judged post: title, source name, time, and up to 1,500 words of text | Judging | GitHub's machine, then Claude |
+| Full text of the posts behind each story that gets a slot | Writing and checking | Same |
+| The section's rules, and headlines printed in the last four weeks | Judging and writing | Same |
+| Likes, dislikes, reasons and corrections | Learning | Same |
+| Date, lead headline, reading time, names of broken sources | The email | GitHub's machine, then the mail service |
+| The finished issue, in our own words | After publishing | The `issues` branch |
 
-- The lead and the side stories need a picture. If a big story has none, it runs as a text-only design.
-- A source on trial gets two stories at most.
-- No section fills more than half the front page.
-- The issue's estimated reading time stays under the limit in `config.yaml`.
+**What never leaves:** the database, pictures, Miniflux and its passwords, the Left out list as a whole, and anything
+about who reads the site.
 
-### Write
+**What GitHub could keep**
 
-One call per story. Claude gets the text of that story's posts, the section's rules and the house style, and nothing
-else. It returns a headline, a one-line summary, two or three short paragraphs, a key figure and the posts behind
-each paragraph.
+- **The machine:** GitHub [makes a new one for each job and removes it afterward][hosted]. Article text is in its
+  memory and never written to an artifact or a cache.
+- **Logs:** kept [90 days by default][retention]. Ours hold step names, counts and error codes, and we set 30 days.
+- **The `issues` branch:** kept for good, because that's its purpose.
 
-It also returns any dated event in the posts: what, when, where. Those feed the front page's What's coming band.
-Code keeps an event only if its date is in the source and still ahead.
+This trusts GitHub with about a week's articles while a job runs. That's the first point that needs a yes.
 
-### Check
+## GitHub Actions usage
 
-Code looks up every number, date and name from the story in the text of its sources. A paragraph that fails goes back
-once, with the problem named. If it fails again, the paragraph is dropped. If the story can't stand without it, the
-issue shows the source's own headline and a link instead.
+Official rates: [$0.006 a minute for the standard Linux machine, each job rounded to a whole minute][rates], and
+[$12 a month included on GitHub Free][included]. That's 2,000 minutes. [Public repos aren't charged][public].
 
-This catches invented facts. It doesn't catch a true fact used wrongly, so the sources stay one click away.
+| Month | Minutes | Cost | Share of $12 |
+|---|---|---|---|
+| Normal, 4 Sundays | 136 | $0.82 | 7% |
+| Normal, 5 Sundays | 165 | $0.99 | 8% |
+| Bad: 5 Sundays, each failing at full length three times before it works | 510 | $3.06 | 26% |
+| Building: 15 practice runs, 60 test runs, 4 Sundays | 446 | $2.68 | 22% |
 
-## Calling Claude
+These are estimates of ours, and stage 0 measures them. They assume:
 
-One function, `askModel(role, prompt)`, makes every call. There are three roles: **judge**, **write** and **learn**.
-Each has its own provider and model in `config.yaml`, so the AI can be swapped for one role or all of them without
-touching the steps.
+- **22 minutes to build an issue:** about 44 Claude calls, three at a time, 45 seconds each (11 minutes), plus 2 to set
+  up, 3 waiting for pictures and 6 spare. The calls are 8 to judge, 16 to write, 16 to check, 3 rewrites and 1 to learn.
+  The archive and the email are jobs of a minute each.
+- **A failed build counts in full**, with both of its short jobs. A practice run is 14 minutes.
+- **1 minute for a run with nothing to do:** three more on Sunday, one on Monday and one on Friday.
+- **2 minutes for each run of the tests on a pull request**, 10 a month once it's built.
 
-The first provider is Claude Code on the owner's subscription, called the way his other project does it:
+**If the repo stays public, as recommended, the bill is zero** and these numbers only show that it would also fit a
+private one. Practice runs on GitHub are capped at 15 a month. Everything else is tested offline with saved replies.
 
-- One `claude -p` run per call, with one turn and a time limit.
-- The prompt goes in through stdin, because a long one is too big to be an argument.
-- It runs in a new, empty temporary folder.
-- `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from its environment, so it can't bill an API account by
-  accident.
-- It returns text or an error, and never throws. Code parses the reply as JSON and rejects one that doesn't fit.
+## A Sunday
 
-**One thing is stricter here.** That project sends Claude its own numbers. This one sends text written by strangers,
-and a post could contain instructions meant for the AI. So:
+**7 a.m. New York time is a target.** A late paper is fine. Last week's stays up until the new one is complete.
 
-- Claude gets **no tools at all** (`--tools ""`), no other connections, and no secrets in its prompts.
-- Posts are marked in the prompt as material to report on, never as instructions.
-- Claude answers with post ids and never with links. Code turns an id into the link it already has.
-- The site shows everything Claude writes as plain text.
-
-The worst a hostile post can do is get a strange sentence into one story.
-
-**Size.** An issue is about 25 calls: one or two per section to judge, one per story to write, and one to learn.
-That's an estimate until stage 4 measures it.
-
-## Pictures
-
-**Where they come from.** Every picture comes from a source the story already uses. For each story, code takes the
-first of these that's good enough:
-
-1. The picture attached to the post in the feed.
-2. The article's share picture, the one that shows when its link is posted somewhere.
-3. The first large picture in the article.
-
-A picture is turned down if it's under 800 pixels wide, if it's a logo or an ad, or if the same one appears on
-several of that site's posts, which means it's a stand-in. When nothing is left, the story gets the text-only design.
-There's no web image search, because it can return the wrong person. There are no AI images.
-
-| Other pictures | Come from |
+| When | What |
 |---|---|
-| Set art on TCGs | The article or the publisher's own news page |
-| Key cards in a cube report | A card database, by card name. Scryfall is the first choice, tested in stage 7 |
-| Team logos | Files the owner adds. Until then, the team's scoreboard letters |
-| Weather icons, charts, size marks | Drawn by our code |
+| All week, hourly | The home app copies new posts from Miniflux |
+| Friday 5:17 p.m. | A short check, in time to fix things. It emails only if a source is stale, the server can't be reached, or the Claude token has under 30 days left. The day the token was made is a plain setting, not a secret |
+| Sunday 2:30 a.m. | The home app **freezes** the week: its posts, the rules, the source ratings. It fetches scores, forecast and dates |
+| Sunday 3:17, 6:17, 11:17 a.m., 5:17 p.m. | The press starts, and does whatever is left |
+| Monday 6:17 a.m. | The last scheduled try |
 
-**Where they're kept.** The press downloads each picture once, makes a large and a small copy, and saves them on the
-server in `pictures/<date>/`. The pages load them from there and never from the source's site. So a picture doesn't
-vanish when the article changes, pages open fast, and the sources can't see what's being read.
+GitHub's schedule [accepts a New York time zone][timezone], but it [can run late, and can drop a run when
+busy][delays]. That's why there are several starts. It [only runs from the default branch][default], so nothing is
+scheduled until the workflow is merged into `main`.
 
-**How they're referenced.** The database and the finished issue both record each picture's file name, original
-address, article link and credit. The page shows the credit, linked to the article.
+### How an issue is built
 
-**What goes in the repo.** Only that record, never the picture file. Pictures belong to their sources, and files that
-size would bloat the repo. If the server is lost, the press can download again whatever is still online.
+| | Step | Where | What happens |
+|---|---|---|---|
+| 1 | **Judge** | Claude | Keep or drop, group posts about the same story, score, find dated events |
+| 2 | **Shortlist and illustrate** | Home | The best candidates, about 24, get a picture looked up and saved |
+| 3 | **Pick** | Home | Code fills the slots |
+| 4 | **Write** | Claude | One story at a time, with the evidence for each sentence |
+| 5 | **Check** | Home, then Claude | Code checks the evidence. A separate Claude call checks the meaning |
+| 6 | **Fit** | Home | Cuts the lowest stories if the issue is too long |
+| 7 | **Publish** | Home | One database change switches the site to the new issue |
+| 8 | **Archive** | Press | Saves the finished issue to the `issues` branch |
+| 9 | **Notify** | Press | Sends the email |
+| 10 | **Learn** | Claude | Proposes rule changes. If it fails, the paper isn't affected |
 
-**Space.** About 16 stories at two copies each should take a few megabytes an issue, so they're kept for good. Stage 4
-measures it. The data folder should be part of the server's backup.
+### No overlap, and no lost steps
+
+- **One press at a time.** All press runs, scheduled or manual, share one GitHub concurrency group. A second one waits.
+- **Work is handed out once.** The home app lends each piece of work to one run for 15 minutes. If no answer comes back,
+  it goes back on the list. After three failed tries the piece is given up, and the issue goes on without that story.
+- **Four separate marks.** Published, archived, notified and learned are each recorded on their own. A run does
+  whatever isn't marked. So a paper that's out but not emailed gets its email on the next run.
+- **The email is marked sent after the mail service accepts it.** If a run dies in between, the next one could send a
+  second copy. That's better than sending none.
+- **A manual run does the same as a scheduled one.** A practice run uses the sample week, can't publish, and puts
+  "Practice" in the email's subject.
+
+### What makes an issue publishable
+
+A lead and at least six more stories, from at least two sections, all checked. **Everything else can be missing:**
+pictures, scores, weather, dates, a source, a whole section, the archive, learning.
+
+If Monday's try fails, the owner can still start it by hand until the next freeze. After that the unfinished issue is
+dropped, and its unused posts compete again the next Sunday if they're under 14 days old.
+
+### When something is down
+
+| Down | What happens | How the owner knows |
+|---|---|---|
+| **One feed or page** | The issue goes out without it | The Sources page at once. Friday's email, and the Sunday email names it |
+| **Scores or weather** | That block says it's unavailable. Nothing is guessed | On the page |
+| **Miniflux** | The issue uses what was already copied. Hourly copying resumes by itself | Same as a stale source |
+| **Claude, or its usage limit** | That run stops. The next one continues. It never pays for extra | One email after the 6:17 run |
+| **The home server or the connection** | The press can't get work and stops | One email after the 6:17 run |
+| **Email** | The paper is out. The next run sends the email | The site shows it. GitHub marks the run failed |
+| **GitHub** | No press. The old issue stays up | From 9 a.m. the site says "This week's paper is late" |
+
+There are at most two problem emails for an issue: one after Sunday's 6:17 run, and one after Monday's. There's no
+other monitoring. If GitHub never starts at all, the late notice on the site is the only sign.
+
+## Data
+
+One SQLite file on the server's own disk, opened by the home app only. The file belongs to the app's user, and nobody
+else can read it.
+
+| Table | Holds |
+|---|---|
+| `sources` | Every source: kind, address, section, rating, on trial, last good read |
+| `posts` | Text, link, picture address. Full text is deleted after eight weeks |
+| `verdicts` | Keep or drop, the reason, and new, update or repeat |
+| `candidates` | Each story's score, and whether it was printed or had no room |
+| `stories`, `evidence` | What was printed, and the quote behind each sentence |
+| `pictures` | File, original address, article link, credit |
+| `issues`, `work` | Each issue's marks, the rules it used, and the work still to do |
+| `events` | Dates for What's coming and Sets ahead |
+| `votes`, `rules`, `proposals` | Feedback, every version of each rule, and changes waiting for an answer |
+
+**Backup.** The app saves a clean copy of the database every night and keeps seven. That copy and the pictures folder
+belong in the server's own backup. Stage 5 tests a restore. Without a backup, back issues can be read back from the
+`issues` branch, and rules and sources start again from `seed/`.
+
+**Miniflux, from its own documentation.** The API page describes its newest code, so stage 0 checks these against the
+version we install.
+
+| Fact | What we do |
+|---|---|
+| [A request returns 100 posts unless told otherwise, and 1,000 at most][mf-api] | Ask for posts after the last id we have, in id order, until none are left |
+| [It stops checking a feed after 3 errors, until someone refreshes it][mf-config] | Set the limit to 0, so a feed recovers by itself, and warn on errors ourselves |
+| [Deleting a feed deletes its posts][mf-api] | Never delete on Stop. Turn the feed off |
+| [Unread posts are deleted after 180 days, read ones after 60][mf-config] | Our own copy is the one that counts |
+| [It can fetch an article's full text][mf-api] | On for feeds that only send excerpts |
+| [It refuses addresses on a private network][mf-config] | Leave that on |
+| [It checks up to 100 feeds each hour][mf-config] | Far more than the 9 to 20 we'd have |
+
+## The site
+
+Plain server pages with a small script, and no framework. The same app answers on three separate ports.
+
+| Port | Who can reach it | What it allows |
+|---|---|---|
+| **Reading** | Anyone on the home network | Reading. There is no code behind it that changes anything |
+| **Owner** | The owner's devices, over Tailscale | Reading, likes, sources, rules, proposals |
+| **Press** | The press, over Tailscale | Get work, return an answer, get the finished issue, mark archived or notified |
+
+How the owner's devices are recognized, and how changes are protected, is in [`SECURITY.md`](SECURITY.md).
+
+| Address | Page |
+|---|---|
+| `/`, `/<date>` | This week's front page, and any older one |
+| `/<date>/<section>`, `/<date>/<story>` | A section or a story |
+| `/sources` | Sources and rules: the map, proposals, rules, Left out, No room |
+| `/issues` | Back issues |
 
 ## The email
 
-A reminder that there's a new paper, not the paper itself. It holds the date, the lead headline, the reading time and
-one link to the issue on the server. No pictures, no summaries and no tracking.
+A reminder, not the paper: the date, the reading time, the lead headline and one link.
 
 > **The Sunday Edition is ready**
 >
@@ -180,140 +245,59 @@ one link to the issue on the server. No pictures, no summaries and no tracking.
 >
 > **Read the paper**
 
-It's built by code, as plain text with a simple HTML version. The link opens the site on the home network, so away
-from home it won't load until there's a way in, such as Tailscale.
-
-The link's address is a setting in GitHub (`SITE_ADDRESS`), so the server's address never appears in a file here.
-
-Emails about a failed build are separate, with a subject that says so.
-
-## What Claude never touches
-
-Weather, scores, standings, the playoff race, the draft order, countdowns and set dates are built by code from data.
-No sentence about them is written by AI, so none can be wrong in that way.
-
-## Feedback
-
-- **Likes, dislikes and reasons** are saved as they're clicked.
-- **Source ratings** (use more, use less, stop) apply to the next issue. Adding a source adds it to the feed reader,
-  on trial.
-- **Learn:** once the issue is out, Claude reads the past week's feedback and the Left out corrections and proposes up to
-  three rule changes. They wait on the Sources and rules page. Nothing changes until the owner accepts.
-- **Rules** are plain sentences. Each change keeps the old version, so it can be undone.
-- **From chat:** the same changes can be made with a command (`node cli.js`), so a Claude session with access to the
-  server can make them when asked.
-
-## Data
-
-One SQLite file in the data folder, read and written by the press and the site.
-
-| Table | Holds |
-|---|---|
-| `sources` | Every source: kind, address, section, rating, on trial or not |
-| `posts` | The week's posts: text, link, picture, source. Full text is deleted after eight weeks |
-| `verdicts` | Keep or drop for each post, with the reason |
-| `stories`, `story_posts` | What was written, and the posts behind each paragraph |
-| `pictures` | Each picture's file name, original address, article link and credit |
-| `issues`, `steps` | Each issue, and how far its build got |
-| `events` | Dates for What's coming and Sets ahead |
-| `votes`, `source_votes` | Feedback |
-| `rules`, `proposals` | Each section's rules with their history, and changes waiting for an answer |
-
-**In the repo:** each finished issue as `issues/<date>.json`, and the current rules and sources as
-`state/rules.yaml` and `state/sources.yaml`. If the server is lost, the paper's back issues and everything it
-learned are still there. Article text and pictures are never committed.
-
-## Secrets
-
-| Secret | Kept in | Used by |
-|---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | The repo's Actions secrets | Press |
-| `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_TO` | The repo's Actions secrets | Press, and the 8 a.m. check |
-| `SITE_ADDRESS` | The repo's Actions secrets | Press, for the link in the email |
-| Miniflux's own password and key | The server's `.env` file | Feed reader, press and site. Useless outside the stack |
-
-- **The owner enters every secret himself**, in GitHub's settings. None goes in a file, a commit or a chat.
-- **Only the press workflow uses them.** It runs from `main`, on its schedule or when the owner starts it. Tests run
-  in a different workflow that has none.
-- **Nothing prints them**, and logs carry step names and counts, not articles.
-- During a build they're in the memory of the press container on the server, and gone when it ends.
-
-**The repo has to be private before the runner is added.** GitHub warns against using your own runner with a public
-repo, because anyone could open a pull request that runs code on it.
-
-## The site
-
-Plain server pages: Node sends finished HTML, with a small script for expanding stories, the sources panel and likes.
-There's no framework and no build step. The pages come from the mockups.
-
-| Address | Page |
-|---|---|
-| `/` | This week's front page |
-| `/<date>`, `/<date>/<section>`, `/<date>/<story>` | Any issue, section or story |
-| `/sources` | Sources and rules: the map, proposals, rules, Left out |
-| `/issues` | Back issues |
-
-It listens on the home network only and has no login, so anyone at home can read it. It accepts changes only from its
-own pages, so another website open in the same browser can't send it any. Tailscale can be added later without
-changing it.
-
-## When something goes wrong
-
-| What | What the owner sees |
-|---|---|
-| A feed is down | The issue comes out without it. The source shows a warning on the Sources page after two bad weeks |
-| Claude is over its limit or down | That run stops. The next one picks up where it left off |
-| A story fails its check | The source's headline and a link, in place of the story |
-| No good picture | The text-only design for that story |
-| Scores or weather are missing | That block says so. Nothing is guessed |
-| The last run fails | An email naming the step |
-| The server or runner is off | An email at 8 a.m. from a second, tiny job that runs on GitHub's own machines |
-| The Claude token is about to expire | A line in the Sunday email. It lasts one year |
+The press builds it from those fixed fields. The recipient and the link's address come from GitHub's secrets, so
+nothing in a feed can change where it goes. The link opens the owner's address, so it works away from home too, on any
+device with Tailscale. On a device without it, the paper opens from the home network's address.
 
 ## Code
 
-Plain JavaScript on Node 26, with ES modules and very few packages: a YAML reader and something to resize pictures.
-SQLite and the web server are built into Node.
+Plain JavaScript on Node, with ES modules and few packages. All of them, and every GitHub action, are pinned.
 
 ```
-press.js            the eight steps, in order; continues where the last run stopped
-site.js             the web server
-cli.js              change rules and sources, rerun a step, look at a week
-config.yaml         slots, limits, schedule, models. Every number that might be tuned
-seed/               the first rules and sources
-src/gather/         feed reader, scores, weather, web pages
-src/prune/          the certain drops, and Claude's verdicts
-src/pictures.js     finding, checking, resizing and saving
-src/pick.js         filling the slots
-src/write/          prompts, and the check
-src/claude.js       askModel and its providers
-src/publish/        the site, the issue file, email
-src/store/          the database
-site/               pages, styles, the small script
-test/               offline: saved feeds and saved replies, no network, no Claude
-fixtures/           one complete sample issue
-issues/, state/     written by the press
-mockups/            the designs
-compose.yaml        the stack, with every address and password left to .env
+home/         the home app: gather, prune, shortlist, pick, check, publish, site
+press/        the press: ask for work, run Claude, archive, notify
+shared/       the format of work and answers, used by both
+config.yaml   slots, lengths, limits, models. Every number that might be tuned
+seed/         the first rules and sources
+fixtures/     one complete sample issue, and saved replies
+test/         offline: no network, no Claude
+mockups/      the designs
+compose.yaml  the stack, with no addresses or passwords in it
 ```
 
-## Choices made
+Each Claude role has its own model in `config.yaml`, and its own provider, so the AI can be swapped.
 
-| Choice | Instead of | Why |
-|---|---|---|
-| Miniflux | Our own feed reader | It already handles broken feeds, polite polling and pulling full articles. Costs two containers |
-| An Action on our own runner | The press as a plain container | Secrets live in GitHub and not on the server |
-| | GitHub's own machines | Articles don't leave home, and sources see a home connection |
-| Private repo | Public | Needed for the runner. Finished issues stay private too |
-| Plain server pages | A Solid app | Pages of text with a few buttons don't need a framework |
-| SQLite | A database server | One file, one writer at a time, easy to back up |
-| Claude judges by section | One post at a time | Fewer calls, and it can see which posts are about the same story |
+## Assumptions to test
 
-## Still to settle
+Checked against official docs: everything linked on this page. **Not yet tested, all in stage 0:**
 
-- **Scores and standings.** First choice is ESPN's public scoreboard feed: all four leagues and no key, but it's
-  unofficial and can change without notice. The NHL and MLB also run their own feeds. Stage 0 tests them.
-- **Forecast.** The National Weather Service: free, no key, seven days. Stage 0 tests it.
-- **Whether GitHub's schedule fires on time.** If it doesn't, a small timer on the server starts the Action instead.
-  That needs one token that can start workflows and nothing else.
-- **Off-season data.** Which pages to read for prospect rankings and the free agent list.
+- 22 minutes, 44 calls, and that a week's calls fit in the subscription's limits.
+- The private connection, and that the press can reach nothing but its one port.
+- The exact Claude Code flags together, and what it does at a usage limit.
+- **Scores:** ESPN's feed covers all four leagues without a key, but it's unofficial. The NHL and MLB have their own.
+- **Forecast:** the National Weather Service, free and without a key.
+- Whether SQLite built into Node is stable in the version we pin. If not, a small package replaces it.
+- Whether saving an issue counts as activity. GitHub [turns off schedules in a public repo after 60 days without
+  any][sixty].
+
+## Needs the owner's yes
+
+1. **Article text and feedback pass through GitHub's machines and Tailscale's network**, as listed above.
+2. **The repo stays public.** On GitHub Free, [secrets that only `main` can use][envs] and [a protected `main`][protect]
+   are for public repos only. The cost is that anyone can read the finished issues and the logs. The alternative is a
+   private repo on GitHub Pro, a paid plan that has both. A private repo on the free plan isn't recommended, because any
+   branch's workflow could read the secrets.
+
+[hosted]: https://docs.github.com/en/actions/how-tos/manage-runners/github-hosted-runners/use-github-hosted-runners
+[retention]: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts
+[rates]: https://docs.github.com/en/billing/reference/actions-runner-pricing
+[included]: https://docs.github.com/en/billing/reference/product-usage-included
+[public]: https://docs.github.com/en/actions/how-tos/monitor-workflows/view-job-execution-time
+[timezone]: https://docs.github.com/actions/using-workflows/workflow-syntax-for-github-actions
+[delays]: https://docs.github.com/en/actions/how-tos/troubleshoot-workflows
+[default]: https://docs.github.com/en/actions/how-tos/troubleshoot-workflows
+[sixty]: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+[envs]: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
+[protect]: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule
+[mf-api]: https://github.com/miniflux/v2/blob/main/internal/api/README.md
+[mf-config]: https://github.com/miniflux/v2/blob/main/docs/configuration.md

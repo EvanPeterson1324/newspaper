@@ -6,16 +6,19 @@ A personal, self-hosted newspaper site built from RSS feeds. **Design stage: not
 |---|---|
 | `docs/DECISIONS.md` | What's settled. Before doing anything |
 | `docs/ARCHITECTURE.md` | How it works |
+| `docs/SECURITY.md` | Before touching a credential, a workflow, a download or anything Claude reads |
+| `docs/EDITORIAL.md` | How stories are chosen, written and checked |
 | `docs/PLAN.md` | The stage we're in, and what "done" means |
 | `docs/SOURCES.md` | Before adding or dropping a source |
 | `docs/GLOSSARY.md` | The words to use, in the docs, the code and the pages |
 
 ## How to work here
 
-1. **Don't build the site until the owner has approved `ARCHITECTURE.md` and `PLAN.md`.** Merging their pull request
-   is the approval. Mockups and docs are fine before that.
+1. **Don't build anything until the owner has approved the design docs.** Merging their pull request is the approval.
+   Mockups and docs are fine before that.
 2. Work one stage at a time. Don't start the next until the owner says this one is done.
-3. Changes go on a branch and through a pull request. The owner decides merges.
+3. Changes go on a branch and through a pull request. **Only the owner merges into `main`,** because merged code can use
+   the production secrets.
 4. Questions go in the question card, one at a time. Send what it takes to answer one before asking it.
 5. Plain, stoic tone. No praise and no hype.
 6. When something is decided, changed or dropped, update `docs/DECISIONS.md` in the same commit, and the doc it
@@ -24,29 +27,33 @@ A personal, self-hosted newspaper site built from RSS feeds. **Design stage: not
 
 ## Rules
 
-**Secrets**
+**Credentials**
 
-- Secrets live in the repo's GitHub Actions secrets. Never in a file, a commit, a log or a chat. The owner enters
-  them himself.
-- Write everything as if the repo were public: no addresses, paths or ports of the owner's server, no email address,
-  and nothing from his other repos.
-- The repo has to be private before a runner is added to it. Only the press workflow uses secrets, and it never runs
-  on a pull request.
+- Claude and email credentials live in the `production` environment of GitHub's Actions secrets, and nowhere else.
+  Passwords that only work on the home server may live there, in files only their own program can read. The full list
+  is in `docs/SECURITY.md`. A new credential needs the owner's yes and a row in it.
+- Never put one in a commit, a log or a chat. The owner enters them himself.
+- **No permanent runner on the home server.** Code that runs on GitHub never runs at home.
+- Pull request workflows get no secrets. Only `press.yml` uses them. Every action is pinned to an exact commit.
+- This repo and its logs are public. No addresses, paths or ports of the owner's server, no email address, and nothing
+  from his other repos. Logs hold step names, ids, counts and error codes only.
 
 **Claude, inside the product**
 
 - It runs on the owner's subscription (`claude -p` with `CLAUDE_CODE_OAUTH_TOKEN`). Never add or use
-  `ANTHROPIC_API_KEY`. The AI stays swappable: each role has its own setting.
-- Feed text is written by strangers. Claude gets no tools, and its links, numbers, dates and names are checked by
-  code.
-- Code does the arithmetic and builds every scoreboard, standing, forecast and date. Claude judges and writes.
+  `ANTHROPIC_API_KEY`, and never add a paid fallback. The AI stays swappable: each job has its own setting.
+- **Everything from a feed or a web page is hostile.** Claude gets no tools, and flags alone aren't the protection. The
+  home app validates every answer, and every download goes through the one guarded function.
+- Code does the arithmetic and builds every scoreboard, standing, forecast, countdown and date. Claude judges and
+  writes, and every sentence it writes carries its evidence.
 
 **The paper**
 
 - No AI-generated images. Photos come from the sources.
-- Every summary names its sources.
+- Every summary names its sources, on the page.
 - A date, score or number that isn't known says so. It's never estimated.
-- Adding a feed never makes an issue longer. Stories compete for a fixed number of slots.
+- Adding a feed never makes an issue longer. Stories compete for a fixed number of slots, and the whole issue has a
+  reading-time limit.
 - Don't work around a site that blocks automated readers. Test it from the owner's server with a normal feed
   reader. If it still says no, leave it out.
 - Team logos are files the owner adds himself. The code never draws one: without a file it shows the team's
