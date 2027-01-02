@@ -84,6 +84,7 @@ key cards only, and a link to the full list. In any other week the cubes aren't 
   only work on the server may live there, if they're stored securely and only their own program can read them.
 - **Build and tests run on the home server** for every pull request, so they use no GitHub minutes (January 2). That's
   the only runner at home, and it gets no secrets.
+- **The repo is private** (January 2). A home runner isn't safe on a public one. The owner makes the switch himself.
 - **Nothing with the Claude or email credentials runs at home.** This replaces the January 1 decision to use a home
   runner for the whole press.
 - **AI does most of the pruning.** Code only drops what's certain.
@@ -99,7 +100,6 @@ These come from the design's revision. Approving its pull request settles them.
 |---|---|
 | The press runs on GitHub's own machines, and connects to one port at home through Tailscale | The runner at home |
 | **Article text and feedback pass through GitHub's machine** while a job runs | "Articles stay on the server" |
-| **The repo becomes private.** A home runner isn't safe on a public one | The January 1 revision, which kept it public |
 | **GitHub Pro**, so only `main` can use the secrets. The free plan works without that barrier | The free plan |
 | The home app is updated by hand, and the press checks that the versions match | Nothing. The design didn't say |
 | The owner's devices are remembered by Tailscale | No login at all |

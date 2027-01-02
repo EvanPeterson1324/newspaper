@@ -1,7 +1,7 @@
 # Architecture
 
 **Status: proposed. Revised January 2, 2027, after an independent review.** Approved when its pull request is merged.
-Until then, nothing in it gets built. Three points at the end need the owner's yes.
+Until then, nothing in it gets built. Two points at the end need the owner's yes.
 
 | Read next | For |
 |---|---|
@@ -113,7 +113,9 @@ flowchart LR
   the newspaper's own containers. The rules are in [`SECURITY.md`](SECURITY.md).
 - **The repo has to be private for this.** GitHub says home runners should [almost never be used with a public
   repo][secure], because anyone could send it a pull request to run.
-- **Dependabot's pull requests are tested on GitHub's machine.** They bring in code nobody here has read.
+- **Dependabot's pull requests are tested on GitHub's machine.** They bring in code nobody here has read. Its updates are
+  grouped, weekly for packages and monthly for actions, so there are about five a month. Dependabot's own job, which
+  opens them, [doesn't use minutes][dependabot].
 - **If the server is down, tests wait.** Nothing on Sunday depends on them. One repo setting moves them to GitHub for a
   while.
 - **Tests run once per pull request push**, in one job, and a newer push cancels the older run.
@@ -324,8 +326,7 @@ Checked against official docs: everything linked on this page. **Not yet tested,
 ## Needs the owner's yes
 
 1. **Article text and feedback pass through GitHub's machines and Tailscale's network**, as listed above.
-2. **The repo becomes private.** Testing at home needs it. Finished issues and logs then can't be read by anyone else.
-3. **GitHub Pro, or the free plan.** On the free plan, [secrets that only `main` can use][envs] and [a protected
+2. **GitHub Pro, or the free plan.** On the free plan, [secrets that only `main` can use][envs] and [a protected
    `main`][protect] don't exist for private repos. So a workflow on any branch could read the Claude token and the email
    login.
 
@@ -346,6 +347,7 @@ Checked against official docs: everything linked on this page. **Not yet tested,
 [rates]: https://docs.github.com/en/billing/reference/actions-runner-pricing
 [included]: https://docs.github.com/en/billing/reference/product-usage-included
 [billing]: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+[dependabot]: https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-on-actions
 [alerts]: https://docs.github.com/en/billing/concepts/budgets-and-alerts
 [fee]: https://blog.github.com/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/
 [secure]: https://docs.github.com/en/actions/reference/security/secure-use

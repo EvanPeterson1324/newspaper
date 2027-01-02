@@ -6,8 +6,19 @@
 Each stage is one or more pull requests. It ends when every line of its test passes and the owner says it's done. If a
 test fails, the design changes before the next stage starts.
 
-**Before stage 0:** #1 is merged into `main`. Then #2 is pointed at `main` and merged. GitHub only runs schedules from
-`main`, so nothing can be tested before that. The repo goes private before its runner is added.
+## Before stage 0
+
+All of it is the owner's to do, in this order.
+
+1. **Make the repo private.** On GitHub: Settings, General, Danger Zone, Change visibility. As of January 2 nothing is
+   lost by it: there are no forks, stars, releases, pages or workflows, and both pull requests stay open.
+2. **Choose GitHub Pro or the free plan.** On the free plan, steps 4 and 5 can't be done in a private repo.
+3. **Approve the design.** Merge #1 into `main`, point #2 at `main`, and merge it. GitHub only runs schedules from
+   `main`, so nothing can be tested before that.
+4. **Protect `main`.** Changes only through a pull request.
+5. **Create the `production` environment**, limited to `main`. Its secrets are entered when stage 0 needs them.
+6. **Set Actions to read-only access by default**, and turn on GitHub's usage emails.
+7. **Register the test runner** for this repo. Last, because it needs the repo private and the tests merged.
 
 ## Stage 0: Can this work?
 
@@ -26,9 +37,8 @@ Small throwaway programs, no newspaper.
 | **Sources** | Every source is read from the server. `SOURCES.md` says for each: posts, full text, pictures |
 | **Scores and forecast** | Four leagues and seven days, read from the server twice, a day apart |
 
-**Only the owner can:** make the repo private, and choose GitHub Pro or the free plan. Register the test runner. Set up
-Tailscale on the server and his devices. Create the `production` environment and its secrets. Turn off Claude usage
-credits. Turn on GitHub's usage emails. Start the containers.
+**Only the owner can:** do the steps above. Set up Tailscale on the server and his devices. Enter the secrets. Turn off
+Claude usage credits. Start the containers.
 
 ## Stage 1: The site, with the sample issue
 
