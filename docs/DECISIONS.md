@@ -1,13 +1,15 @@
 # Decisions
 
-What's settled, as of January 1, 2027. A new decision replaces the old one here.
+What's settled, as of January 2, 2027. A new decision replaces the old one here. What's proposed and waiting for the
+owner is at the end, and isn't settled.
 
 ## The issue
 
 - **Once a week, Sunday morning.** There is no Wednesday issue.
+- **7 a.m. New York time is a target.** A late issue is fine. The last one stays up until the new one is ready.
 - 10 to 30 minutes to read, never over an hour.
 - An interactive site on the owner's own server. No PDF.
-- An email says the issue is ready.
+- A short notification email says there's a new paper and links to it on the server. It doesn't contain the paper.
 - Read on a laptop or desktop, a tablet and a phone.
 - Named for the day: **The Sunday Edition**.
 
@@ -15,7 +17,9 @@ What's settled, as of January 1, 2027. A new decision replaces the old one here.
 
 - A newspaper: serif headlines, off-white paper, thin rules, one color per section.
 - Headlines expand in place. A story also has its own page.
-- Every story in the side columns has a photo.
+- Every story in the side columns has a photo. With too few photos, the columns get shorter. Only the lead can be
+  text-only.
+- Every summary names its sources on the page. The details stay in the separate panel.
 - A team's logo sits next to its name everywhere. Until the logo files are added, a box with the scoreboard
   letters stands in.
 - The Giants section uses the Giants' navy and red, with their logo.
@@ -69,22 +73,40 @@ key cards only, and a link to the full list. In any other week the cubes aren't 
   stop it or add a new one.
 - Like or dislike any story, with an optional reason.
 - The AI proposes rule changes from that feedback. Nothing changes until the owner accepts.
-- Rules are plain sentences he can rewrite on the page or in chat.
+- Rules are plain sentences he can rewrite on the page, and later in chat.
+- **Anyone on the home network can read. Only the owner can change anything,** and his devices are remembered.
 
-## Planned, not yet approved
+## How it's built
 
-These go in the build plan for the owner to approve or change.
+- **Miniflux** reads the feeds, hourly, on the home server.
+- **Claude runs on the owner's subscription.** Never an API key, and never a paid fallback.
+- **Claude and email credentials live in GitHub's Actions secrets**, never in a file, a commit or a log. Passwords that
+  only work on the server may live there, if they're stored securely and only their own program can read them.
+- **Build and tests run on the home server** for every pull request, so they use no GitHub minutes (January 2). That's
+  the only runner at home, and it gets no secrets.
+- **The repo is private** (January 2). A home runner isn't safe on a public one. The owner makes the switch himself.
+- **No Dependabot** (January 2). Claude reviews what needs updating near the end of each month and reports it. The owner
+  picks.
+- **Nothing with the Claude or email credentials runs at home.** This replaces the January 1 decision to use a home
+  runner for the whole press.
+- **AI does most of the pruning.** Code only drops what's certain.
+- **Finished issues are saved in this repo.**
+- **Plain server pages** for the site, with no framework.
+- **A problem gets an email.** There's no elaborate monitoring.
 
-- **Pipeline:** fetch, apply the hard rules, merge duplicates, score against the section's brief, fill the slots,
-  summarize with sources, publish, send the email.
-- Miniflux to fetch the feeds. The whole thing runs as one Docker Compose stack.
-- A new source is on trial: two stories an issue at most.
-- Event times come from the organizer's own page where there is one.
-- An issue that fails to build sends a short email saying so.
-- Once the playoffs start, the playoff race and the wins chart drop out, and the matchups become the real bracket.
+## Proposed, waiting for the owner
 
-## Open
+These come from the design's revision. Approving its pull request settles them.
 
-- Which scores and standings service to use.
-- Which weather service to use.
-- Whether the blocked and failing sources in `SOURCES.md` work from the owner's server.
+| Proposal | Replaces |
+|---|---|
+| The press runs on GitHub's own machines, and connects to one port at home through Tailscale | The runner at home |
+| **Article text and feedback pass through GitHub's machine** while a job runs | "Articles stay on the server" |
+| **GitHub Pro**, so only `main` can use the secrets. The free plan works without that barrier | The free plan |
+| The home app is updated by hand, and the press checks that the versions match | Nothing. The design didn't say |
+| The owner's devices are remembered by Tailscale | No login at all |
+| Stories get longer: lead 250 to 350 words, major 140 to 200, small 60 to 90 | The mockups, which take about 5 minutes to read |
+| Likes, source settings and editing rules by hand come before launch. Learning from feedback comes right after it. NFL views, cube reports and team logos are separate extras | One list of stages |
+
+The reasons are in [`ARCHITECTURE.md`](ARCHITECTURE.md). Sources that still need a test are in
+[`SOURCES.md`](SOURCES.md).

@@ -1,7 +1,8 @@
 # Sources
 
 Tested December 31, 2026 and January 1, 2027 with a web reader, not yet from the server that will run this. Post
-rates are rough and cover a holiday week.
+rates are rough and cover a holiday week. Stage 0 of the build plan tests every one from the server and fills in the
+gaps.
 
 ## Starting set
 
@@ -17,7 +18,9 @@ rates are rough and cover a holiday week.
 | [Wargamer](https://www.wargamer.com/feed) | TCGs | about 26 a week, 7 of them relevant | Excerpts | Yes |
 | [The Pauper Cube](https://thepaupercube.com) | TCGs, cubes | When the cube changes | Full | Not checked |
 
-Three of the four team feeds have few or no images. Their photos have to come from the article page.
+Three of the four team feeds have few or no images. Their photos have to come from the article page. Secret NYC and NFL
+Trade Rumors hold about a day of posts, so they have to be read all week. Wargamer sends excerpts, so the feed reader
+fetches its full text.
 
 ## Needs a test from the server
 
@@ -42,8 +45,9 @@ Three of the four team feeds have few or no images. Their photos have to come fr
 
 ## Not RSS
 
-- Scores and standings: the team feeds are mostly trades, signings and injuries.
-- The weather forecast.
+- **Scores, standings and fixtures.** The team feeds are mostly trades, signings and injuries. ESPN's public feed is the
+  first choice: four leagues and no key, but unofficial. The NHL and MLB have their own.
+- **The forecast.** The National Weather Service: free, no key, seven days.
 
 ## Dropped
 
