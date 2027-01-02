@@ -41,5 +41,6 @@ One word for each thing, in the docs, the code and the pages.
 | **Home app** | The program on the server. It holds the data, makes the decisions and serves the site |
 | **Site** | The pages the home app serves |
 | **Press** | The program on GitHub's machines. It runs Claude and sends the email |
+| **Test runner** | The container at home that builds and tests pull requests. It never runs the press |
 | **Work** | One question for Claude, lent to the press for 15 minutes |
 | **Reading port, owner port, press port** | The home app's three doors |

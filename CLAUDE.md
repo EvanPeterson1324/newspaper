@@ -33,10 +33,14 @@ A personal, self-hosted newspaper site built from RSS feeds. **Design stage: not
   Passwords that only work on the home server may live there, in files only their own program can read. The full list
   is in `docs/SECURITY.md`. A new credential needs the owner's yes and a row in it.
 - Never put one in a commit, a log or a chat. The owner enters them himself.
-- **No permanent runner on the home server.** Code that runs on GitHub never runs at home.
+- **The only runner at home is the test runner.** It gets no secrets and can't reach the home network. `press.yml` runs
+  on GitHub's machines, always.
 - Pull request workflows get no secrets. Only `press.yml` uses them. Every action is pinned to an exact commit.
-- This repo and its logs are public. No addresses, paths or ports of the owner's server, no email address, and nothing
-  from his other repos. Logs hold step names, ids, counts and error codes only.
+- **Never add a runner while the repo is public.**
+- **GitHub minutes are shared with the owner's other private repos.** Tests run at home. A new workflow or job on
+  GitHub's machines needs his yes and a line in the usage table.
+- Treat this repo and its logs as public, even once it's private. No addresses, paths or ports of the owner's server,
+  no email address, and nothing from his other repos. Logs hold step names, ids, counts and error codes only.
 
 **Claude, inside the product**
 

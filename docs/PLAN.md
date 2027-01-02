@@ -1,13 +1,13 @@
 # Build plan
 
-**Status: proposed. Revised January 1, 2027.** The design is in [`ARCHITECTURE.md`](ARCHITECTURE.md),
+**Status: proposed. Revised January 2, 2027.** The design is in [`ARCHITECTURE.md`](ARCHITECTURE.md),
 [`SECURITY.md`](SECURITY.md) and [`EDITORIAL.md`](EDITORIAL.md).
 
 Each stage is one or more pull requests. It ends when every line of its test passes and the owner says it's done. If a
 test fails, the design changes before the next stage starts.
 
 **Before stage 0:** #1 is merged into `main`. Then #2 is pointed at `main` and merged. GitHub only runs schedules from
-`main`, so nothing can be tested before that.
+`main`, so nothing can be tested before that. The repo goes private before its runner is added.
 
 ## Stage 0: Can this work?
 
@@ -16,16 +16,19 @@ Small throwaway programs, no newspaper.
 | Test | Passes when |
 |---|---|
 | **The boundary** | A press job from `main` joins the private network and reaches the press port. It fails to reach any other port or machine. A workflow on another branch gets no secrets and can't join |
+| **The test runner** | A pull request is built and tested at home and uses no GitHub minutes. From inside a test, every one of these fails: the home network, the newspaper's containers, Docker, a file left by the last job, and any secret. `press.yml` still runs on GitHub with the runner's setting on |
+| **Other runners** | No other runner on the server can read the newspaper's files or reach its containers |
 | **Claude, on the subscription** | The exact command in `SECURITY.md` answers, with no key anywhere. With hooks, a CLAUDE.md, an MCP server and a fake API key planted nearby, none is used |
 | **At the limit** | We know what a call returns at a usage limit, from the docs or a saved reply, and the press stops on it |
-| **The workload** | 44 calls of real size, three at a time: time taken, share of the weekly limit, and minutes on GitHub are written down. Under 20% of the free plan for a five-Sunday month |
+| **The workload** | 44 calls of real size, three at a time: time taken, share of the weekly limit, and minutes on GitHub are written down. Under 20% of the free plan for a five-Sunday month, together with the owner's other private repos |
 | **The schedule** | A job that only notes the time runs for seven days. We know how late it gets |
 | **Email** | A test email arrives with a link that opens the test page on the owner's laptop, tablet and phone |
 | **Sources** | Every source is read from the server. `SOURCES.md` says for each: posts, full text, pictures |
 | **Scores and forecast** | Four leagues and seven days, read from the server twice, a day apart |
 
-**Only the owner can:** choose whether the repo stays public. Set up Tailscale on the server and his devices. Create
-the `production` environment and its secrets. Turn off Claude usage credits. Start the containers.
+**Only the owner can:** make the repo private, and choose GitHub Pro or the free plan. Register the test runner. Set up
+Tailscale on the server and his devices. Create the `production` environment and its secrets. Turn off Claude usage
+credits. Turn on GitHub's usage emails. Start the containers.
 
 ## Stage 1: The site, with the sample issue
 
@@ -87,6 +90,7 @@ his corrections after launch keep measuring it.
 | Turn the home app off for an hour | One problem email, then a normal late issue |
 | Claude says it's at its limit | The run stops, and the next one continues. Nothing is charged |
 | Fail the archive, then the email | Each is done by the next run, and the issue isn't rebuilt |
+| Merge a change to the work format without updating the home app | The press stops, and the email says what to update |
 | Take away scores, weather and one source | The issue goes out and says what's missing |
 | Restore last night's backup on a clean folder | The site, rules, votes and back issues are all there |
 | The marker test | No private word is in a log or the archive |

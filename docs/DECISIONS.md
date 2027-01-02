@@ -1,6 +1,6 @@
 # Decisions
 
-What's settled, as of January 1, 2027. A new decision replaces the old one here. What's proposed and waiting for the
+What's settled, as of January 2, 2027. A new decision replaces the old one here. What's proposed and waiting for the
 owner is at the end, and isn't settled.
 
 ## The issue
@@ -82,7 +82,10 @@ key cards only, and a link to the full list. In any other week the cubes aren't 
 - **Claude runs on the owner's subscription.** Never an API key, and never a paid fallback.
 - **Claude and email credentials live in GitHub's Actions secrets**, never in a file, a commit or a log. Passwords that
   only work on the server may live there, if they're stored securely and only their own program can read them.
-- **No permanent runner on the home server.** This replaces the January 1 decision to use one.
+- **Build and tests run on the home server** for every pull request, so they use no GitHub minutes (January 2). That's
+  the only runner at home, and it gets no secrets.
+- **Nothing with the Claude or email credentials runs at home.** This replaces the January 1 decision to use a home
+  runner for the whole press.
 - **AI does most of the pruning.** Code only drops what's certain.
 - **Finished issues are saved in this repo.**
 - **Plain server pages** for the site, with no framework.
@@ -96,7 +99,9 @@ These come from the design's revision. Approving its pull request settles them.
 |---|---|
 | The press runs on GitHub's own machines, and connects to one port at home through Tailscale | The runner at home |
 | **Article text and feedback pass through GitHub's machine** while a job runs | "Articles stay on the server" |
-| **The repo stays public**, so only `main` can use the secrets and Actions cost nothing. Anyone can read finished issues | "The repo becomes private" |
+| **The repo becomes private.** A home runner isn't safe on a public one | The January 1 revision, which kept it public |
+| **GitHub Pro**, so only `main` can use the secrets. The free plan works without that barrier | The free plan |
+| The home app is updated by hand, and the press checks that the versions match | Nothing. The design didn't say |
 | The owner's devices are remembered by Tailscale | No login at all |
 | Stories get longer: lead 250 to 350 words, major 140 to 200, small 60 to 90 | The mockups, which take about 5 minutes to read |
 | Likes, source settings and editing rules by hand come before launch. Learning from feedback comes right after it. NFL views, cube reports and team logos are separate extras | One list of stages |

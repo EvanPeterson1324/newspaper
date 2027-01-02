@@ -2,8 +2,11 @@
 
 **Status: proposed**, with [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-**The boundary.** Code that runs on GitHub never runs at home. The home app never sees the Claude or email credentials.
-They meet at one port, where the press can only ask for work and hand back answers.
+**The boundary.** Anything that holds the Claude or email credentials runs on GitHub's machines, never at home. The home
+app never sees them. The two meet at one port, where the press can only ask for work and hand back answers.
+
+**Tests are the one kind of GitHub job that runs at home.** They get no credentials, and run in a container that can't
+reach the home network.
 
 ## Every credential
 
@@ -14,11 +17,12 @@ They meet at one port, where the press can only ask for work and hand back answe
 | `MAIL_TO`, `SITE_ADDRESS` | GitHub, `production` environment | The **notify** job | Privacy only |
 | Press's entry to the private network | **Nowhere.** GitHub vouches for each job, and Tailscale [lets it in without a stored key][wif] | Jobs in the `production` environment on `main` | Nothing to leak |
 | Archive's write access | **Nowhere.** GitHub makes a token for each job | The **archive** job | Gone when the job ends |
+| Test runner's registration | Server, in the runner's own stack | The runner program, and so in principle a test | Someone could take this repo's test jobs. It opens nothing else. The owner removes it on GitHub |
 | Miniflux database and admin passwords | Server, secret files | Miniflux and its database | Useless without access to the server |
 | Miniflux key | Server, secret file | Home app | Same |
 | Tailscale's identity for the server | Server, its own volume | The Tailscale container | Someone could pose as the newspaper on the owner's private network. He removes it in Tailscale's console |
 
-**The exception for the server.** Claude and email credentials live in GitHub only. The last three above have to be on
+**The exception for the server.** Claude and email credentials live in GitHub only. The last four above have to be on
 the server, because that's where they're used. They're files that only their container can read, outside the repo's
 folder, and never committed, logged or typed into a chat.
 
@@ -28,33 +32,56 @@ folder, and never committed, logged or typed into a chat.
 
 The owner sets these up once, in stage 0.
 
-- A `production` environment that holds the secrets and accepts [only the `main` branch][envs].
-- A rule that `main` changes only through a pull request. Nothing else can push to it, including the archive job.
+- The repo is private **before** a runner is added to it.
+- A `production` environment that holds the secrets and accepts [only the `main` branch][envs]. In a private repo this
+  needs GitHub Pro.
+- A rule that `main` changes only through a pull request. Nothing else can push to it, including the archive job. This
+  needs Pro too.
 - Workflows get read-only access unless a job asks for more. Actions are limited to a short list, each pinned to an
   exact commit.
-- Runs from outside contributors need his approval. Secret push protection is on.
 
 [Anyone who can write to a repo can read its ordinary secrets][secure]. That includes a Claude session with push access.
 The `production` environment is what stops that: a changed workflow on a branch gets nothing until the owner merges it.
 One limit remains. A session acting as the owner could merge, so "the owner merges" stays a rule in `CLAUDE.md`.
 
+**On the free plan** there's no such barrier. The secrets would be ordinary ones, and any branch's workflow could read
+them. The private connection would still be limited to `main`, because Tailscale checks the branch itself.
+
 | Workflow | Runs on | Jobs | May do | Secrets |
 |---|---|---|---|---|
-| `test.yml` | Pull requests | Tests and lint | Read the code | None |
+| `test.yml` | Pull requests. At home, or on GitHub for Dependabot | Build, tests and lint, in one job | Read the code | None |
 | `press.yml` | Schedule, or started by the owner. `main` only | **think** | Read the code, join the private network | Claude token |
 | | | **archive** | Write to the repo, join the private network | None |
 | | | **notify** | Read the code, join the private network | Email login, recipient, site address |
 
-Each job gets a new machine, so the one that reads articles never holds the email login. All three run in the
+Each press job gets a new machine, so the one that reads articles never holds the email login. All three run in the
 `production` environment, because that's what Tailscale checks before letting a job in. A job is handed only the secrets
 its own steps name, as listed above. Changing that list takes a merge.
 
+## The test runner
+
+It runs code from pull requests and from npm packages, so it's treated as hostile.
+
+- **One container for each job**, thrown away afterward. Only the npm download cache is kept, and the press never uses
+  it.
+- Not root, a read-only system, no `sudo`, no access to Docker, and no folders from the server.
+- **Internet on ports 80 and 443 only.** It can't reach the home network, Miniflux, the home app or Tailscale.
+- Limits on processor and memory, so it can't slow down the rest of the server.
+- **For this repo only.** It shares no container, cache or network with any other runner on the server. Stage 0 also
+  checks that no other runner there can read the newspaper's files.
+- `press.yml` names GitHub's machines directly. No setting can send it home.
+
+GitHub warns that a home runner [can be taken over for good by code it runs][secure]. One container per job, and nothing
+worth taking inside it, is the answer to that.
+
 ## What may be written down
+
+The repo is public until the owner changes it, and logs and issues are written as if it always were.
 
 | Where | Allowed | Never |
 |---|---|---|
-| **Logs** (public) | Step names, work ids, counts, times, error codes | Headlines, post text, prompts, replies, votes, addresses |
-| **`issues` branch** (public) | Date, sections, our headlines and text, source names, article links, picture address and credit, what each source gave, dates, reading time, posts read and used | Article text, evidence quotes, pictures, votes, rules, proposals, Left out, anything about the owner |
+| **Logs** | Step names, work ids, counts, times, error codes | Headlines, post text, prompts, replies, votes, addresses |
+| **`issues` branch** | Date, sections, our headlines and text, source names, article links, picture address and credit, what each source gave, dates, reading time, posts read and used | Article text, evidence quotes, pictures, votes, rules, proposals, Left out, anything about the owner |
 | **Exports of rules or sources** | There are none. The nightly backup covers them | |
 
 A test builds an issue from a week with marker words planted in every private field, then fails if one turns up in a log
