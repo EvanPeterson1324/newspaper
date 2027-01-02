@@ -18,7 +18,7 @@ All of it is the owner's to do, in this order.
 4. **Protect `main`.** Changes only through a pull request.
 5. **Create the `production` environment**, limited to `main`. Its secrets are entered when stage 0 needs them.
 6. **Set Actions to read-only access by default**, and turn on GitHub's usage emails.
-7. **Register the test runner** for this repo. Last, because it needs the repo private and the tests merged.
+7. **Register the test runner** for this repo. Never before step 1.
 
 ## Stage 0: Can this work?
 

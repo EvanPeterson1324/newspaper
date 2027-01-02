@@ -30,7 +30,7 @@ folder, and never committed, logged or typed into a chat.
 
 ## GitHub
 
-The owner sets these up once, in stage 0.
+The owner sets these up once, before stage 0. The order is in [`PLAN.md`](PLAN.md).
 
 - The repo is private **before** a runner is added to it.
 - A `production` environment that holds the secrets and accepts [only the `main` branch][envs]. In a private repo this
