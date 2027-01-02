@@ -17,7 +17,8 @@ All of it is the owner's to do, in this order.
    `main`, so nothing can be tested before that.
 4. **Protect `main`.** Changes only through a pull request.
 5. **Create the `production` environment**, limited to `main`. Its secrets are entered when stage 0 needs them.
-6. **Set Actions to read-only access by default**, and turn on GitHub's usage emails.
+6. **Set Actions to read-only access by default**, and turn on GitHub's usage emails and Dependabot
+   alerts. Leave Dependabot's updates off.
 7. **Register the test runner** for this repo. Never before step 1.
 
 ## Stage 0: Can this work?

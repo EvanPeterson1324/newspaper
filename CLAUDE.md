@@ -39,6 +39,7 @@ A personal, self-hosted newspaper site built from RSS feeds. **Design stage: not
 - **Never add a runner while the repo is public.**
 - **GitHub minutes are shared with the owner's other private repos.** Tests run at home. A new workflow or job on
   GitHub's machines needs his yes and a line in the usage table.
+- **Never add Dependabot updates.** A monthly Claude review covers them.
 - Treat this repo and its logs as public, even once it's private. No addresses, paths or ports of the owner's server,
   no email address, and nothing from his other repos. Logs hold step names, ids, counts and error codes only.
 

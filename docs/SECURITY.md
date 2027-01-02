@@ -49,7 +49,7 @@ them. The private connection would still be limited to `main`, because Tailscale
 
 | Workflow | Runs on | Jobs | May do | Secrets |
 |---|---|---|---|---|
-| `test.yml` | Pull requests. At home, or on GitHub for Dependabot | Build, tests and lint, in one job | Read the code | None |
+| `test.yml` | Pull requests, at home | Build, tests and lint, in one job | Read the code | None |
 | `press.yml` | Schedule, or started by the owner. `main` only | **think** | Read the code, join the private network | Claude token |
 | | | **archive** | Write to the repo, join the private network | None |
 | | | **notify** | Read the code, join the private network | Email login, recipient, site address |
@@ -69,6 +69,9 @@ It runs code from pull requests and from npm packages, so it's treated as hostil
 - Limits on processor and memory, so it can't slow down the rest of the server.
 - **For this repo only.** It shares no container, cache or network with any other runner on the server. Stage 0 also
   checks that no other runner there can read the newspaper's files.
+- **A new package version reaches it only after Claude has read its release notes** and the owner has picked it, in the
+  monthly review. A known flaw could go unseen for up to a month. GitHub's Dependabot alerts cover that gap by email,
+  with no pull requests. The owner turns them on, and leaves Dependabot's own updates off.
 - `press.yml` names GitHub's machines directly. No setting can send it home.
 
 GitHub warns that a home runner [can be taken over for good by code it runs][secure]. One container per job, and nothing

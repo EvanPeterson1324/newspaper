@@ -113,9 +113,9 @@ flowchart LR
   the newspaper's own containers. The rules are in [`SECURITY.md`](SECURITY.md).
 - **The repo has to be private for this.** GitHub says home runners should [almost never be used with a public
   repo][secure], because anyone could send it a pull request to run.
-- **Dependabot's pull requests are tested on GitHub's machine.** They bring in code nobody here has read. Its updates are
-  grouped, weekly for packages and monthly for actions, so there are about five a month. Dependabot's own job, which
-  opens them, [doesn't use minutes][dependabot].
+- **There's no Dependabot.** A scheduled Claude session reviews packages, actions and pinned versions near the end of
+  each month, and tells the owner what needs updating. It changes nothing. He picks, a session opens one pull request,
+  and that's tested at home too.
 - **If the server is down, tests wait.** Nothing on Sunday depends on them. One repo setting moves them to GitHub for a
   while.
 - **Tests run once per pull request push**, in one job, and a newer push cancels the older run.
@@ -135,10 +135,10 @@ version of this page missed that.
 
 | Month, this project only | Minutes | Cost | Share of Free | Share of Pro |
 |---|---|---|---|---|
-| Normal, 4 Sundays | 126 | $0.76 | 6% | 4% |
-| Normal, 5 Sundays | 155 | $0.93 | 8% | 5% |
-| Bad: 5 Sundays, each failing at full length three times before it works | 500 | $3.00 | 25% | 17% |
-| Building: 15 practice runs, 4 Sundays | 336 | $2.02 | 17% | 11% |
+| Normal, 4 Sundays | 116 | $0.70 | 6% | 4% |
+| Normal, 5 Sundays | 145 | $0.87 | 7% | 5% |
+| Bad: 5 Sundays, each failing at full length three times before it works | 490 | $2.94 | 24% | 16% |
+| Building: 15 practice runs, 4 Sundays | 326 | $1.96 | 16% | 11% |
 
 With the owner's other private projects added, a normal month stays under 20% of the free plan. Those figures were given
 to him directly and aren't kept here.
@@ -151,7 +151,7 @@ These are estimates of ours, and stage 0 measures them. They assume:
 - **A failed build counts in full**, with both of its short jobs. A practice run is 14 minutes, and there are at most 15
   a month. Everything else is tested offline with saved replies.
 - **1 minute for a run with nothing to do:** three more on Sunday, one on Monday and one on Friday.
-- **5 Dependabot pull requests a month**, 2 minutes each. All other tests are at home and count as zero.
+- **Tests are at home** and count as zero.
 
 **If the allowance runs out, the press can't start**, whichever project used it up. So the owner turns on GitHub's
 [emails at 90% and 100%][alerts], and keeps his budget set to stop rather than bill.
@@ -347,7 +347,6 @@ Checked against official docs: everything linked on this page. **Not yet tested,
 [rates]: https://docs.github.com/en/billing/reference/actions-runner-pricing
 [included]: https://docs.github.com/en/billing/reference/product-usage-included
 [billing]: https://docs.github.com/en/billing/concepts/product-billing/github-actions
-[dependabot]: https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-on-actions
 [alerts]: https://docs.github.com/en/billing/concepts/budgets-and-alerts
 [fee]: https://blog.github.com/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/
 [secure]: https://docs.github.com/en/actions/reference/security/secure-use

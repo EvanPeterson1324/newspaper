@@ -85,6 +85,8 @@ key cards only, and a link to the full list. In any other week the cubes aren't 
 - **Build and tests run on the home server** for every pull request, so they use no GitHub minutes (January 2). That's
   the only runner at home, and it gets no secrets.
 - **The repo is private** (January 2). A home runner isn't safe on a public one. The owner makes the switch himself.
+- **No Dependabot** (January 2). Claude reviews what needs updating near the end of each month and reports it. The owner
+  picks.
 - **Nothing with the Claude or email credentials runs at home.** This replaces the January 1 decision to use a home
   runner for the whole press.
 - **AI does most of the pruning.** Code only drops what's certain.
